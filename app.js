@@ -1217,7 +1217,12 @@ function parseOne(src) {
   return {ok: true, food: m.food, q: q == null ? 1 : q, unit, size, fuzzy: m.fuzzy, exact: m.exact, src: src.trim()};
 }
 function parseFood(text) {
-  return text.split(/[,;\n+&]|\band\b|\baur\b/i).map(x => x.trim()).filter(Boolean).flatMap(part => {
+  // Split on commas first; split on "and" / "&" only when the whole phrase isn't a dish ("mac and cheese", "hot and sour soup").
+  return text.split(/[,;\n+]/).map(x => x.trim()).filter(Boolean).flatMap(seg => {
+    if (!/&|\band\b|\baur\b/i.test(seg)) return [seg];
+    const whole = parseOne(seg);
+    return whole.ok && whole.exact ? [seg] : seg.split(/&|\band\b|\baur\b/i).map(x => x.trim()).filter(Boolean);
+  }).flatMap(part => {
     const r = parseOne(part);
     // "oats with milk" → oats + milk
     if ((!r.ok || !r.exact) && /\swith\s/i.test(part)) { const sub = part.split(/\swith\s/i).map(parseOne); if (sub.every(x => x.ok)) return sub; }
